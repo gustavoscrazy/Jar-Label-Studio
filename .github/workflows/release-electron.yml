@@ -38,12 +38,13 @@ jobs:
 
     steps:
       - name: Baixar código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configurar Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Instalar dependências do projeto
         run: npm install --legacy-peer-deps
@@ -66,15 +67,17 @@ jobs:
             VER="1.0.0"
           fi
           echo "value=${VER}" >> "$GITHUB_OUTPUT"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version=process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(p, null, 2)+'\n');" "${VER}"
           echo "Versão definida: ${VER}"
 
       - name: Gerar executável portátil (${{ matrix.os_label }})
+        shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --config electron-builder.yml ${{ matrix.builder_args }} --publish never -c.extraMetadata.version=${{ steps.version.outputs.value }}
+        run: npx electron-builder --config electron-builder.yml ${{ matrix.builder_args }} --publish never
 
       - name: Enviar artefato portátil (${{ matrix.os_label }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jar-etiquetas-portatil-${{ matrix.os_label }}
           path: ${{ matrix.artifact_glob }}
@@ -88,7 +91,7 @@ jobs:
 
     steps:
       - name: Baixar artefatos gerados
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
@@ -106,7 +109,7 @@ jobs:
           echo "name=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Criar ou atualizar GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           name: Gerenciador de Etiquetas JAR ${{ steps.tag.outputs.name }}

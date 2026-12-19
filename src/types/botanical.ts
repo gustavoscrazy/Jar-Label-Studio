@@ -85,6 +85,31 @@ export interface Specimen extends HerbariumDatabaseColumns {
   auditStatus?: 'pending' | 'auditing' | 'clean' | 'has_warnings' | 'has_errors';
   auditResult?: SpecimenAuditResult;
   floraBrasilResult?: FloraBrasilValidationResult;
+  geoValidationResult?: GeoCoordinateValidationResult;
+}
+
+export interface GeoCoordinateValidationResult {
+  hasCoordinates: boolean;
+  isValid: boolean;
+  status: 'match' | 'state_only_match' | 'mismatch' | 'no_coordinates' | 'error';
+  provider?: string;
+  queriedLat?: number;
+  queriedLon?: number;
+  detectedCity?: string;
+  detectedState?: string;
+  detectedCountry?: string;
+  detectedDisplayName?: string;
+  expectedCity: string;
+  expectedState: string;
+  expectedCountry: string;
+  cityMatches: boolean;
+  stateMatches: boolean;
+  countryMatches: boolean;
+  suggestedLat?: number;
+  suggestedLon?: number;
+  suggestedFix?: 'none' | 'fix_negative_lon' | 'swap_lat_lon' | 'update_locality';
+  summaryMessage: string;
+  checkedAt: string;
 }
 
 export interface FloraBrasilValidationResult {
@@ -143,7 +168,7 @@ export interface SpecimenAuditResult {
 }
 
 export interface LabelConfig {
-  template: 'standard_120x100' | 'standard_100x120' | 'standard_105x75' | 'large_140x100' | 'compact_90x60';
+  template: 'standard_100x80' | 'standard_120x100' | 'standard_100x120' | 'standard_105x75' | 'large_140x100' | 'compact_90x60';
   institutionHeader: string;
   herbariumAcronym: string;
   subHeader?: string;

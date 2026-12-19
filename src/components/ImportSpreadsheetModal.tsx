@@ -16,6 +16,7 @@ import { Specimen } from '../types/botanical';
 import {
   parseSpreadsheetFile,
   fetchAndParseGoogleSheet,
+  DEFAULT_GOOGLE_SHEET_URL,
 } from '../utils/spreadsheetParser';
 
 interface ImportSpreadsheetModalProps {
@@ -30,7 +31,7 @@ export const ImportSpreadsheetModal: React.FC<ImportSpreadsheetModalProps> = ({
   onImportSpecimens,
 }) => {
   const [activeTab, setActiveTab] = useState<'file' | 'googlesheets'>('file');
-  const [googleSheetUrl, setGoogleSheetUrl] = useState('');
+  const [googleSheetUrl, setGoogleSheetUrl] = useState(DEFAULT_GOOGLE_SHEET_URL);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -202,11 +203,6 @@ export const ImportSpreadsheetModal: React.FC<ImportSpreadsheetModalProps> = ({
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Formatos aceitos: <strong>.XLSX</strong>, <strong>.XLS</strong>, <strong>.CSV</strong>, <strong>.TSV</strong>, <strong>.ODS</strong>
                 </p>
-                <div className="mt-3 flex items-center justify-center gap-2">
-                  <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                    47 colunas mapeadas automaticamente
-                  </span>
-                </div>
               </div>
             </div>
           )}

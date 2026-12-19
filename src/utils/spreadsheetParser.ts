@@ -3,8 +3,10 @@ import { Specimen, HerbariumDatabaseColumns } from '../types/botanical';
 import {
   DATABASE_COLUMNS,
   composeScientificName,
-  formatBotanicalDate,
 } from './botanicalFormatter';
+
+export const DEFAULT_GOOGLE_SHEET_URL =
+  'https://docs.google.com/spreadsheets/d/1z8_rOYzM6X_ju3iSnVEAZDXo1AGXyOSu';
 
 /**
  * Normalizes header keys to match the 47 botanical database columns
@@ -50,9 +52,9 @@ function normalizeColumnKey(rawKey: string): keyof HerbariumDatabaseColumns | st
   if (clean === 'MES' || clean === 'MONTH') return 'MÊS';
   if (clean === 'ANO' || clean === 'YEAR') return 'ANO';
   if (clean === 'DETERMINACAO' || clean === 'DETERMINADOR' || clean === 'IDENTIFIEDBY' || clean === 'DET') return 'DETERMINAÇÃO';
-  if (clean === 'DIA_DET' || clean === 'DIA DET') return 'DIA_DET';
-  if (clean === 'MES_DET' || clean === 'MES DET') return 'MÊS_DET';
-  if (clean === 'ANO_DET' || clean === 'ANO DET') return 'ANO_DET';
+  if (clean === 'DIA_DET' || clean === 'DIA DET' || clean === 'DIA_1') return 'DIA_DET';
+  if (clean === 'MES_DET' || clean === 'MES DET' || clean === 'MES_1') return 'MÊS_DET';
+  if (clean === 'ANO_DET' || clean === 'ANO DET' || clean === 'ANO_1') return 'ANO_DET';
   if (clean === 'COLECAO ORIGEM' || clean === 'HERBARIO' || clean === 'INSTITUTIONCODE') return 'COLEÇÃO ORIGEM';
   if (clean === 'COLECAO DESTINO' || clean === 'DUPLICATAS' || clean === 'DUPLICATES') return 'COLEÇÃO DESTINO';
   if (clean === 'QTDE DUPLICATA' || clean === 'QTD DUPLICATAS' || clean === 'DUPLICATECOUNT') return 'QTDE DUPLICATA';
@@ -110,9 +112,15 @@ export function convertRawRowToSpecimen(row: Record<string, any>, index: number)
     }
   }
 
-  // Geographic coordinates
-  const latNum = mapped.LATITUDE !== undefined && mapped.LATITUDE !== '' ? parseFloat(String(mapped.LATITUDE)) : undefined;
-  const lonNum = mapped.LONGITUDE !== undefined && mapped.LONGITUDE !== '' ? parseFloat(String(mapped.LONGITUDE)) : undefined;
+  // Geographic coordinates: preserve exact string/value from the spreadsheet (supports both Decimal and GMS)
+  const rawLat =
+    mapped.LATITUDE !== undefined && mapped.LATITUDE !== null
+      ? String(mapped.LATITUDE).trim()
+      : '';
+  const rawLon =
+    mapped.LONGITUDE !== undefined && mapped.LONGITUDE !== null
+      ? String(mapped.LONGITUDE).trim()
+      : '';
 
   const sciNameComputed = composeScientificName({ GÊNERO: genus, CF: cf, ESPÉCIE: species });
 
@@ -130,22 +138,22 @@ export function convertRawRowToSpecimen(row: Record<string, any>, index: number)
     CIDADE: mapped.CIDADE || '',
     'CAMPO ESPECIFICADO': mapped['CAMPO ESPECIFICADO'] || '',
     UC: mapped.UC || '',
-    LATITUDE: latNum !== undefined ? latNum : (mapped.LATITUDE !== undefined ? mapped.LATITUDE : ''),
-    LONGITUDE: lonNum !== undefined ? lonNum : (mapped.LONGITUDE !== undefined ? mapped.LONGITUDE : ''),
-    lat_grau: mapped.lat_grau ? parseInt(String(mapped.lat_grau), 10) : undefined,
-    lat_min: mapped.lat_min ? parseInt(String(mapped.lat_min), 10) : undefined,
-    lat_seg: mapped.lat_seg ? parseFloat(String(mapped.lat_seg)) : undefined,
-    ns: mapped.ns ? String(mapped.ns).toUpperCase() : (latNum ? (latNum < 0 ? 'S' : 'N') : undefined),
-    long_grau: mapped.long_grau ? parseInt(String(mapped.long_grau), 10) : undefined,
-    long_min: mapped.long_min ? parseInt(String(mapped.long_min), 10) : undefined,
-    long_seg: mapped.long_seg ? parseFloat(String(mapped.long_seg)) : undefined,
-    ew: mapped.ew ? String(mapped.ew).toUpperCase() : (lonNum ? (lonNum < 0 ? 'W' : 'E') : undefined),
-    ALTITUDE: mapped.ALTITUDE !== undefined && mapped.ALTITUDE !== '' ? parseFloat(String(mapped.ALTITUDE)) : undefined,
+    LATITUDE: rawLat,
+    LONGITUDE: rawLon,
+    lat_grau: mapped.lat_grau !== undefined && mapped.lat_grau !== '' ? mapped.lat_grau : undefined,
+    lat_min: mapped.lat_min !== undefined && mapped.lat_min !== '' ? mapped.lat_min : undefined,
+    lat_seg: mapped.lat_seg !== undefined && mapped.lat_seg !== '' ? mapped.lat_seg : undefined,
+    ns: mapped.ns ? String(mapped.ns).trim().toUpperCase() : undefined,
+    long_grau: mapped.long_grau !== undefined && mapped.long_grau !== '' ? mapped.long_grau : undefined,
+    long_min: mapped.long_min !== undefined && mapped.long_min !== '' ? mapped.long_min : undefined,
+    long_seg: mapped.long_seg !== undefined && mapped.long_seg !== '' ? mapped.long_seg : undefined,
+    ew: mapped.ew ? String(mapped.ew).trim().toUpperCase() : undefined,
+    ALTITUDE: mapped.ALTITUDE !== undefined && mapped.ALTITUDE !== '' ? mapped.ALTITUDE : undefined,
     UN: mapped.UN || 'm',
     'DESCRIÇÃO LOCALIDADE': mapped['DESCRIÇÃO LOCALIDADE'] || '',
     FLORES: mapped.FLORES || '',
     FRUTOS: mapped.FRUTOS || '',
-    ALTURA: mapped.ALTURA !== undefined && mapped.ALTURA !== '' ? parseFloat(String(mapped.ALTURA)) : undefined,
+    ALTURA: mapped.ALTURA !== undefined && mapped.ALTURA !== '' ? mapped.ALTURA : undefined,
     'UN ALT': mapped['UN ALT'] || 'm',
     COLETOR: mapped.COLETOR || 's.n.',
     'Nº COLETA': mapped['Nº COLETA'] !== undefined ? String(mapped['Nº COLETA']) : 's.n.',
@@ -178,8 +186,8 @@ export function convertRawRowToSpecimen(row: Record<string, any>, index: number)
     stateProvince: mapped.ESTADO || '',
     municipality: mapped.CIDADE || '',
     locality: mapped['DESCRIÇÃO LOCALIDADE'] || '',
-    latitude: latNum !== undefined ? latNum : (mapped.LATITUDE !== undefined ? mapped.LATITUDE : ''),
-    longitude: lonNum !== undefined ? lonNum : (mapped.LONGITUDE !== undefined ? mapped.LONGITUDE : ''),
+    latitude: rawLat,
+    longitude: rawLon,
     elevation: mapped.ALTITUDE ? `${mapped.ALTITUDE} ${mapped.UN || 'm'}` : undefined,
     habitat: mapped.HABITAT || '',
     plantDescription: mapped.OBS || '',
@@ -193,6 +201,130 @@ export function convertRawRowToSpecimen(row: Record<string, any>, index: number)
   };
 
   return specimen;
+}
+
+/**
+ * Checks whether a parsed raw row has at least one meaningful non-TOMBO field
+ * (filters out pre-numbered empty/reserved rows at the end of large herbarium spreadsheets).
+ */
+function hasMeaningfulRowData(row: Record<string, any>): boolean {
+  for (const [key, val] of Object.entries(row)) {
+    if (val === undefined || val === null) continue;
+    const str = String(val).trim();
+    if (!str) continue;
+    const norm = normalizeColumnKey(key);
+    if (norm !== 'TOMBO') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Fast RFC-4180 CSV parser that handles quoted fields, embedded commas/newlines,
+ * and duplicate DIA/MÊS/ANO headers (mapping the second occurrence to DIA_DET/MÊS_DET/ANO_DET).
+ */
+function parseCsvToSpecimenRows(csvText: string): Specimen[] {
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+  const len = csvText.length;
+
+  for (let i = 0; i < len; i++) {
+    const ch = csvText[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < len && csvText[i + 1] === '"') {
+          currentField += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        currentField += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      currentRow.push(currentField);
+      currentField = '';
+    } else if (ch === '\r') {
+      if (i + 1 < len && csvText[i + 1] === '\n') {
+        i++;
+      }
+      currentRow.push(currentField);
+      rows.push(currentRow);
+      currentRow = [];
+      currentField = '';
+    } else if (ch === '\n') {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+      currentRow = [];
+      currentField = '';
+    } else {
+      currentField += ch;
+    }
+  }
+
+  if (currentField.length > 0 || currentRow.length > 0) {
+    currentRow.push(currentField);
+    rows.push(currentRow);
+  }
+
+  if (rows.length < 2) {
+    return [];
+  }
+
+  // Normalize headers and disambiguate duplicate DIA / MÊS / ANO columns (collection vs determination date)
+  const rawHeaders = rows[0];
+  const seenKeys = new Set<string>();
+  const resolvedHeaders: string[] = rawHeaders.map((h) => {
+    const trimmed = h.replace(/^\uFEFF/, '').trim();
+    if (!trimmed) return '';
+    let key = String(normalizeColumnKey(trimmed));
+    if (seenKeys.has(key)) {
+      if (key === 'DIA') key = 'DIA_DET';
+      else if (key === 'MÊS') key = 'MÊS_DET';
+      else if (key === 'ANO') key = 'ANO_DET';
+    }
+    seenKeys.add(key);
+    return key;
+  });
+
+  // Trim trailing empty header columns
+  let lastNonEmptyCol = resolvedHeaders.length - 1;
+  while (lastNonEmptyCol >= 0 && !resolvedHeaders[lastNonEmptyCol]) {
+    lastNonEmptyCol--;
+  }
+  const activeColCount = lastNonEmptyCol + 1;
+  if (activeColCount === 0) return [];
+
+  const specimens: Specimen[] = [];
+  for (let r = 1; r < rows.length; r++) {
+    const cells = rows[r];
+    if (!cells || cells.length === 0) continue;
+
+    const rowObj: Record<string, any> = {};
+    let hasNonTomboData = false;
+    const limit = Math.min(activeColCount, cells.length);
+
+    for (let c = 0; c < limit; c++) {
+      const key = resolvedHeaders[c];
+      if (!key) continue;
+      const val = cells[c].trim();
+      if (!val) continue;
+      rowObj[key] = val;
+      if (key !== 'TOMBO') {
+        hasNonTomboData = true;
+      }
+    }
+
+    if (!hasNonTomboData) continue;
+    specimens.push(convertRawRowToSpecimen(rowObj, specimens.length));
+  }
+
+  return specimens;
 }
 
 /**
@@ -221,11 +353,13 @@ export async function parseSpreadsheetFile(file: File): Promise<{
     defval: '',
   });
 
-  if (rawRows.length === 0) {
+  const populatedRows = rawRows.filter(hasMeaningfulRowData);
+
+  if (populatedRows.length === 0) {
     throw new Error('A planilha selecionada está vazia ou não contém dados válidos.');
   }
 
-  const specimens = rawRows.map((row, idx) => convertRawRowToSpecimen(row, idx));
+  const specimens = populatedRows.map((row, idx) => convertRawRowToSpecimen(row, idx));
 
   return {
     specimens,
@@ -242,6 +376,23 @@ export function parseSpreadsheetText(text: string): {
   specimens: Specimen[];
   rowCount: number;
 } {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    throw new Error('Os dados da planilha estão vazios ou não possuem formato tabular válido.');
+  }
+
+  // Use fast RFC-4180 CSV parser when input is comma-separated (e.g., Google Sheets CSV export)
+  const firstLine = trimmed.split(/\r?\n/, 1)[0] || '';
+  if (firstLine.includes(',') && !firstLine.includes('\t')) {
+    const fastSpecimens = parseCsvToSpecimenRows(trimmed);
+    if (fastSpecimens.length > 0) {
+      return {
+        specimens: fastSpecimens,
+        rowCount: fastSpecimens.length,
+      };
+    }
+  }
+
   const workbook = XLSX.read(text, { type: 'string' });
   const sheetName = workbook.SheetNames[0];
   const worksheet = workbook.Sheets[sheetName];
@@ -249,11 +400,13 @@ export function parseSpreadsheetText(text: string): {
     defval: '',
   });
 
-  if (rawRows.length === 0) {
+  const populatedRows = rawRows.filter(hasMeaningfulRowData);
+
+  if (populatedRows.length === 0) {
     throw new Error('Os dados colados estão vazios ou não possuem formato tabular válido.');
   }
 
-  const specimens = rawRows.map((row, idx) => convertRawRowToSpecimen(row, idx));
+  const specimens = populatedRows.map((row, idx) => convertRawRowToSpecimen(row, idx));
   return {
     specimens,
     rowCount: specimens.length,

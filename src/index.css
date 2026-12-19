@@ -19,11 +19,11 @@
   font-family: 'IBM Plex Mono', monospace;
 }
 
-/* Print Specific Rules for Herbarium Labels (12cm x 10cm on A4 Landscape) */
+/* Print Specific Rules for Herbarium Labels (10cm x 8cm on A4 Portrait) */
 @media print {
   @page {
-    size: A4 landscape;
-    margin: 5mm;
+    size: A4 portrait;
+    margin: 4mm;
   }
 
   html,
@@ -34,6 +34,12 @@
     padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    text-rendering: geometricPrecision !important;
+    shape-rendering: crispEdges !important;
+  }
+
+  img {
+    image-rendering: high-quality !important;
   }
 
   .no-print {
@@ -63,14 +69,19 @@
   }
 
   .print-page {
-    width: 285mm !important;
+    width: 202mm !important;
+    height: 289mm !important;
     margin: 0 auto !important;
-    padding: 2mm 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     page-break-after: always;
     break-after: page;
     border: none !important;
     box-shadow: none !important;
+    aspect-ratio: auto !important;
   }
 
   .print-page:last-child {
@@ -80,23 +91,31 @@
 
   .print-page-grid {
     display: grid !important;
-    grid-template-columns: 120mm 120mm !important;
-    gap: 5mm 7mm !important;
+    grid-template-columns: repeat(2, 100mm) !important;
+    gap: 0.5mm !important;
     justify-content: center !important;
-    align-content: start !important;
+    align-content: center !important;
+    width: auto !important;
+  }
+
+  .print-page-grid[data-cols="1"] {
+    grid-template-columns: 100mm !important;
   }
 
   .print-label-item {
-    width: 120mm !important;
-    height: 100mm !important;
+    width: 100mm !important;
+    height: 80mm !important;
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
-  .print-label-item > div {
-    width: 120mm !important;
-    height: 100mm !important;
-    max-width: 120mm !important;
+  .print-label-item > div,
+  .print-label-scale-slot,
+  .print-label-scale-inner {
+    width: 100mm !important;
+    height: 80mm !important;
+    max-width: 100mm !important;
+    transform: none !important;
     box-shadow: none !important;
   }
 }

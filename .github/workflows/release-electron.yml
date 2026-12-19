@@ -1,0 +1,118 @@
+name: Publicar Versão Portátil (Electron)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versão para o pacote portátil (ex: 1.0.0)'
+        required: false
+        default: '1.0.0'
+      publish_release:
+        description: 'Publicar como GitHub Release?'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build portátil (${{ matrix.os_label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            os_label: Windows
+            builder_args: --win portable
+            artifact_glob: release/*-portable.exe
+          - os: ubuntu-latest
+            os_label: Linux
+            builder_args: --linux AppImage
+            artifact_glob: release/*.AppImage
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências do projeto
+        run: npm install --legacy-peer-deps
+
+      - name: Compilar frontend e servidor
+        run: npm run build
+
+      - name: Instalar Electron e electron-builder
+        run: npm install --no-save --legacy-peer-deps electron electron-builder
+
+      - name: Definir versão do pacote
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            VER="${{ github.event.inputs.version }}"
+          else
+            VER="1.0.0"
+          fi
+          echo "value=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Versão definida: ${VER}"
+
+      - name: Gerar executável portátil (${{ matrix.os_label }})
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --config electron-builder.yml ${{ matrix.builder_args }} --publish never -c.extraMetadata.version=${{ steps.version.outputs.value }}
+
+      - name: Enviar artefato portátil (${{ matrix.os_label }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar-etiquetas-portatil-${{ matrix.os_label }}
+          path: ${{ matrix.artifact_glob }}
+          if-no-files-found: error
+
+  release:
+    name: Publicar GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar artefatos gerados
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Determinar tag da release
+        id: tag
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            VER="${{ github.event.inputs.version }}"
+            TAG="v${VER:-1.0.0}"
+          fi
+          echo "name=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Criar ou atualizar GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: Gerenciador de Etiquetas JAR ${{ steps.tag.outputs.name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            artifacts/*-portable.exe
+            artifacts/*.AppImage

@@ -1,0 +1,46 @@
+appId: br.edu.ueg.herbariojar.etiquetas
+productName: Gerenciador de Etiquetas JAR
+copyright: Copyright © Herbário José Ângelo Rizzo (JAR)
+
+directories:
+  output: release
+
+# Mantém asar desativado para que o servidor interno (dist/server.js) resolva
+# express e os demais módulos Node com segurança nas versões portáteis.
+asar: false
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - node_modules/**/*
+  - "!**/*.map"
+  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}"
+
+win:
+  icon: electron/icon.png
+  target:
+    - target: portable
+      arch:
+        - x64
+  artifactName: Gerenciador-de-Etiquetas-JAR-${version}-portable.exe
+
+linux:
+  icon: electron/icon.png
+  category: Science
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  artifactName: Gerenciador-de-Etiquetas-JAR-${version}.AppImage
+
+mac:
+  icon: electron/icon.png
+  category: public.app-category.education
+  target:
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  artifactName: Gerenciador-de-Etiquetas-JAR-${version}-mac-${arch}.zip

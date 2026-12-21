@@ -1,8 +1,9 @@
 import React from 'react';
-import { Printer, FileSpreadsheet, Sun, Moon, HelpCircle, ListChecks } from 'lucide-react';
+import { Printer, BarChart3, Sun, Moon, HelpCircle, ListChecks } from 'lucide-react';
 
 interface HeaderProps {
   onOpenImportSpreadsheet: () => void;
+  onOpenStats: () => void;
   onOpenExternalDb: () => void;
   onOpenPrintQueueEditor: () => void;
   onOpenPrintPreview: () => void;
@@ -15,7 +16,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  onOpenImportSpreadsheet,
+  onOpenStats,
   onOpenPrintQueueEditor,
   onOpenPrintPreview,
   onOpenStandards,
@@ -85,12 +86,13 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           <button
-            onClick={onOpenImportSpreadsheet}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 border border-slate-300 dark:border-slate-700"
-            title="Importar planilha de dados (.xlsx, .csv, Google Sheets)"
+            type="button"
+            onClick={onOpenStats}
+            className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-700 dark:hover:text-emerald-400 rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 border border-slate-300 dark:border-slate-700"
+            title="Visualizar estatísticas completas do acervo (famílias, gêneros, espécies, locais e coletores)"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Importar Planilha</span>
+            <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Ver Estatísticas</span>
           </button>
 
           <button

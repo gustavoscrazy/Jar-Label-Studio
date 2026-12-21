@@ -24,6 +24,7 @@ import { ExternalDbModal } from './components/ExternalDbModal';
 import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { PrintQueueEditorModal } from './components/PrintQueueEditorModal';
 import { StandardsModal } from './components/StandardsModal';
+import { StatisticsModal } from './components/StatisticsModal';
 import { ImportSpreadsheetModal } from './components/ImportSpreadsheetModal';
 import {
   SearchToolbar,
@@ -161,6 +162,7 @@ export default function App() {
     'all' | 'current' | 'selected' | 'queue'
   >('all');
   const [isStandardsOpen, setIsStandardsOpen] = useState(false);
+  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
 
   // Label configuration
   const [labelConfig, setLabelConfig] = useState<LabelConfig>({
@@ -442,6 +444,7 @@ export default function App() {
       {/* 3-ZONE TOP BAR */}
       <Header
         onOpenImportSpreadsheet={() => setIsImportSpreadsheetOpen(true)}
+        onOpenStats={() => setIsStatsModalOpen(true)}
         onOpenExternalDb={() => setIsExternalDbOpen(true)}
         onOpenPrintQueueEditor={() => setIsPrintQueueEditorOpen(true)}
         onOpenPrintPreview={() => setIsPrintModalOpen(true)}
@@ -1107,6 +1110,20 @@ export default function App() {
       <StandardsModal
         isOpen={isStandardsOpen}
         onClose={() => setIsStandardsOpen(false)}
+      />
+
+      <StatisticsModal
+        isOpen={isStatsModalOpen}
+        onClose={() => setIsStatsModalOpen(false)}
+        specimens={specimens}
+        filteredSpecimens={filteredSpecimens}
+        hasActiveFilters={tomboResult.isQueryActive || hasTomboRangeFilter}
+        onApplyQuickFilter={(fields, searchText) => {
+          handleApplySearch(searchText || '', {
+            ...EMPTY_FIELD_FILTERS,
+            ...fields,
+          });
+        }}
       />
 
     </div>
